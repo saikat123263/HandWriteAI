@@ -1,0 +1,26 @@
+# Python & Virtual Environment
+backend/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Local User Data, SQLite DB & Generated Outputs
+backend/data/handwrite_ai.db
+backend/data/profiles/
+backend/data/assignments/
+backend/data/exports/
+
+# Node & Frontend Build
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+.env.*
