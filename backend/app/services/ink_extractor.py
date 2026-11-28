@@ -9,15 +9,11 @@ import cv2
 import numpy as np
 from PIL import Image
 
-_RAPID_OCR = None
-
-
-def get_ocr_engine():
-    global _RAPID_OCR
-    if _RAPID_OCR is None:
-        from rapidocr_onnxruntime import RapidOCR
-        _RAPID_OCR = RapidOCR()
-    return _RAPID_OCR
+from app.services.vision_engine import (
+    preprocess_for_vision,
+    refine_sample_lines_with_qwen,
+    run_paddle_ocr,
+)
 
 
 def extract_clean_ink_rgba(image_bgr: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
@@ -258,38 +254,38 @@ def process_handwriting_sample(
     sample_id: str,
 ) -> Tuple[dict, List[dict], int]:
     """
-    Analyze an uploaded handwriting page:
-      1. Clean paper/ruled lines and extract ink alpha mask
+    Analyze an uploaded handwriting page using OpenCV + PaddleOCR + Qwen3-VL:
+      1. Clean paper/ruled lines and extract ink alpha mask (OpenCV)
       2. Measure handwriting style metrics
-      3. Run RapidOCR to find lines/words and extract individual character glyphs
+      3. Run PaddleOCR 3.x to find exact line bounding polygons and draft text
+      4. Optionally refine handwritten line transcriptions with Qwen3-VL
+      5. Segment words into individual character glyph crops
     Returns: (style_metrics, extracted_glyph_records, detected_lines_count)
     """
     img_bgr = cv2.imread(str(image_path))
     if img_bgr is None:
         raise ValueError(f"Could not decode image: {image_path.name}")
 
-    # Resize very huge images (> 2600px wide) to keep OCR & segmentation crisp and fast
+    # Resize very huge images (> 2400px wide) to keep OCR & segmentation crisp and fast
     h, w = img_bgr.shape[:2]
-    if max(h, w) > 2600:
-        scale = 2600.0 / max(h, w)
+    if max(h, w) > 2400:
+        scale = 2400.0 / max(h, w)
         img_bgr = cv2.resize(img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
 
-    ink_alpha, norm_gray = extract_clean_ink_rgba(img_bgr)
+    ink_alpha, _ = extract_clean_ink_rgba(img_bgr)
     metrics = analyze_style_metrics(ink_alpha)
 
-    ocr = get_ocr_engine()
-    # Run OCR on illumination-normalized grayscale converted to RGB
-    ocr_input = cv2.cvtColor(norm_gray, cv2.COLOR_GRAY2BGR)
-    ocr_result, _ = ocr(ocr_input)
+    enhanced_bgr, _ = preprocess_for_vision(img_bgr)
+    paddle_detections = run_paddle_ocr(enhanced_bgr)
+    refined_detections, _ = refine_sample_lines_with_qwen(enhanced_bgr, paddle_detections)
 
     extracted: List[dict] = []
-    detected_lines = 0
-    if ocr_result:
-        detected_lines = len(ocr_result)
+    detected_lines = len(refined_detections)
+    if refined_detections:
         per_char_cap: Dict[str, int] = {}
 
-        for item in ocr_result:
-            box, text, conf = item[0], item[1], float(item[2])
+        for det in refined_detections:
+            box, text, conf = det["box"], det["text"], float(det["score"])
             if not text or conf < 0.35:
                 continue
             pts = np.array(box, dtype=np.float32)

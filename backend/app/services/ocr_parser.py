@@ -8,7 +8,7 @@ import fitz  # PyMuPDF
 from docx import Document
 
 from app.schemas import ContentBlock, TextSpan
-from app.services.ink_extractor import get_ocr_engine
+from app.services.vision_engine import extract_perfect_text_hybrid
 
 TAG_PATTERN = re.compile(
     r"(\[(black|blue|red|green|hl|highlight)\](.*?)\[/\2\]|\*\*(.+?)\*\*|==(.+?)==)",
@@ -161,34 +161,30 @@ def parse_text_to_blocks(raw_text: str) -> List[ContentBlock]:
     return cleaned
 
 
-def parse_pdf_to_blocks(pdf_path: Path) -> Tuple[str, List[ContentBlock]]:
-    """Extract text & semantic headings/importance from PDF (with OCR fallback for scanned PDFs)."""
+def parse_pdf_to_blocks(pdf_path: Path) -> Tuple[str, List[ContentBlock], str]:
+    """Extract text & semantic headings/importance from PDF (with OpenCV + PaddleOCR + Qwen3-VL for scanned PDFs)."""
     doc = fitz.open(str(pdf_path))
     blocks: List[ContentBlock] = []
     raw_lines: List[str] = []
+    used_engine = "PyMuPDF"
 
     for page in doc:
         page_dict = page.get_text("dict")
         text_blocks = [b for b in page_dict.get("blocks", []) if b.get("type") == 0]
 
         if not text_blocks or len(page.get_text("text").strip()) < 15:
-            # Scanned PDF page -> render & run OCR
-            pix = page.get_pixmap(dpi=200)
+            # Scanned PDF page -> render at 220 DPI & run OpenCV + PaddleOCR + Qwen3-VL
+            pix = page.get_pixmap(dpi=220)
             import numpy as np
             arr = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
             if pix.n == 4:
                 arr = cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
             elif pix.n == 3:
                 arr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
-            ocr = get_ocr_engine()
-            res, _ = ocr(arr)
-            if res:
-                res_sorted = sorted(res, key=lambda r: (min(pt[1] for pt in r[0]), min(pt[0] for pt in r[0])))
-                for item in res_sorted:
-                    line_txt = item[1].strip()
-                    if line_txt:
-                        raw_lines.append(line_txt)
-                        blocks.extend(parse_text_to_blocks(line_txt))
+            page_txt, used_engine = extract_perfect_text_hybrid(arr)
+            if page_txt.strip():
+                raw_lines.append(page_txt.strip())
+                blocks.extend(parse_text_to_blocks(page_txt))
             continue
 
         # Collect median body font size on page
@@ -261,10 +257,10 @@ def parse_pdf_to_blocks(pdf_path: Path) -> Tuple[str, List[ContentBlock]]:
     doc.close()
     raw_text = "\n".join(raw_lines)
     if not blocks:
-        return raw_text, parse_text_to_blocks(raw_text)
+        return raw_text, parse_text_to_blocks(raw_text), used_engine
     if blocks and blocks[-1].type == "spacer":
         blocks.pop()
-    return raw_text, blocks
+    return raw_text, blocks, used_engine
 
 
 def parse_docx_to_blocks(docx_path: Path) -> Tuple[str, List[ContentBlock]]:
@@ -322,49 +318,14 @@ def parse_docx_to_blocks(docx_path: Path) -> Tuple[str, List[ContentBlock]]:
     return raw_text, blocks
 
 
-def parse_image_to_blocks(image_path: Path) -> Tuple[str, List[ContentBlock]]:
-    """OCR an assignment image (photo/screenshot) and structure into pen-colored blocks."""
+def parse_image_to_blocks(image_path: Path) -> Tuple[str, List[ContentBlock], str]:
+    """Run OpenCV + PaddleOCR + Qwen3-VL on an assignment image and structure into pen-colored blocks."""
     img = cv2.imread(str(image_path))
     if img is None:
         raise ValueError(f"Could not read image: {image_path.name}")
 
-    ocr = get_ocr_engine()
-    res, _ = ocr(img)
-    if not res:
-        return "", []
+    raw_text, engine_used = extract_perfect_text_hybrid(img)
+    if not raw_text.strip():
+        return "", [], engine_used
 
-    # Sort top-to-bottom, group boxes on roughly the same horizontal line
-    items = []
-    for box, txt, conf in res:
-        ys = [pt[1] for pt in box]
-        xs = [pt[0] for pt in box]
-        items.append((min(ys), max(ys), min(xs), txt.strip()))
-
-    items.sort(key=lambda it: (it[0], it[2]))
-    lines: List[str] = []
-    current_line: List[Tuple[float, str]] = []
-    last_mid_y = None
-    last_h = 20.0
-
-    for y0, y1, x0, txt in items:
-        if not txt:
-            continue
-        mid_y = (y0 + y1) * 0.5
-        h = max(10.0, y1 - y0)
-        if last_mid_y is None or abs(mid_y - last_mid_y) <= max(last_h, h) * 0.55:
-            current_line.append((x0, txt))
-            last_mid_y = mid_y if last_mid_y is None else (last_mid_y + mid_y) * 0.5
-            last_h = max(last_h, h)
-        else:
-            current_line.sort(key=lambda t: t[0])
-            lines.append(" ".join(t[1] for t in current_line))
-            current_line = [(x0, txt)]
-            last_mid_y = mid_y
-            last_h = h
-
-    if current_line:
-        current_line.sort(key=lambda t: t[0])
-        lines.append(" ".join(t[1] for t in current_line))
-
-    raw_text = "\n".join(lines)
-    return raw_text, parse_text_to_blocks(raw_text)
+    return raw_text, parse_text_to_blocks(raw_text), engine_used

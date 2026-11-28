@@ -5,6 +5,7 @@ import { HistoryDrawer } from "./components/HistoryDrawer";
 import { Navbar, type StudioStep } from "./components/Navbar";
 import { PagePreviewEditor } from "./components/PagePreviewEditor";
 import { SampleUploader } from "./components/SampleUploader";
+import { VisionSettingsModal } from "./components/VisionSettingsModal";
 import {
   DEFAULT_RENDER_SETTINGS,
   type AssignmentDetail,
@@ -12,6 +13,7 @@ import {
   type ProfileDetail,
   type ProfileSummary,
   type RenderSettings,
+  type VisionStatus,
 } from "./types";
 
 export default function App() {
@@ -33,6 +35,8 @@ export default function App() {
 
   const [generating, setGenerating] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [visionOpen, setVisionOpen] = useState(false);
+  const [visionStatus, setVisionStatus] = useState<VisionStatus | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const refreshProfiles = async (selectId?: string) => {
@@ -54,6 +58,7 @@ export default function App() {
   useEffect(() => {
     refreshProfiles().catch((e) => setGlobalError(e.message));
     refreshAssignments().catch(() => {});
+    api.getVisionStatus().then(setVisionStatus).catch(() => {});
   }, []);
 
   const handleSelectProfile = async (id: string) => {
@@ -152,6 +157,8 @@ export default function App() {
         onSelectStep={setStep}
         activeProfile={activeProfileSummary}
         assignmentCount={assignments.length}
+        visionStatus={visionStatus}
+        onOpenVision={() => setVisionOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
       />
 
@@ -219,6 +226,12 @@ export default function App() {
         onSelectAssignment={handleSelectSavedAssignment}
         onDeleteAssignment={handleDeleteAssignment}
         onSelectProfile={handleSelectProfile}
+      />
+
+      <VisionSettingsModal
+        open={visionOpen}
+        onClose={() => setVisionOpen(false)}
+        onUpdated={setVisionStatus}
       />
     </div>
   );

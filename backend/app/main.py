@@ -38,6 +38,7 @@ from app.schemas import (
     RenderedPageInfo,
     SampleInfo,
     StyleMetrics,
+    VisionConfigUpdate,
 )
 from app.services.ink_extractor import (
     generate_calibration_sheet_pdf,
@@ -55,6 +56,11 @@ from app.services.renderer import (
     export_assignment_images_zip,
     export_assignment_pdf,
     render_assignment_pages,
+)
+from app.services.vision_engine import (
+    download_local_qwen_model,
+    get_vision_status,
+    save_vision_config,
 )
 
 app = FastAPI(title="HandWrite AI API", version="1.0.0")
@@ -165,7 +171,27 @@ def _row_to_assignment_detail(row: dict) -> AssignmentDetail:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "HandWrite AI"}
+    return {"status": "ok", "app": "HandWrite AI", "ocr": "OpenCV + PaddleOCR + Qwen3-VL"}
+
+
+@app.get("/api/vision/status")
+def vision_status():
+    return get_vision_status()
+
+
+@app.patch("/api/vision/config")
+def vision_config_update(body: VisionConfigUpdate):
+    save_vision_config(body.model_dump(exclude_none=True))
+    return get_vision_status()
+
+
+@app.post("/api/vision/download-qwen")
+def vision_download_qwen():
+    try:
+        res = download_local_qwen_model()
+        return {"status": "ok", **res, "vision": get_vision_status()}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to download/load Qwen3-VL: {exc}")
 
 
 @app.get("/api/calibration-sheet")
@@ -539,17 +565,19 @@ async def parse_uploaded_assignment(file: UploadFile = File(...)):
     tmp_path = tmp_dir / f"{uuid.uuid4().hex[:10]}{ext}"
     tmp_path.write_bytes(await file.read())
 
+    ocr_engine = "Text"
     try:
         if ext == ".pdf":
-            raw_text, blocks = parse_pdf_to_blocks(tmp_path)
+            raw_text, blocks, ocr_engine = parse_pdf_to_blocks(tmp_path)
             source_type = "pdf"
         elif ext in (".docx", ".doc"):
             if ext == ".doc":
                 raise HTTPException(status_code=400, detail="Legacy .doc binary format is not supported; please save as .docx or PDF.")
             raw_text, blocks = parse_docx_to_blocks(tmp_path)
             source_type = "docx"
+            ocr_engine = "python-docx"
         elif ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
-            raw_text, blocks = parse_image_to_blocks(tmp_path)
+            raw_text, blocks, ocr_engine = parse_image_to_blocks(tmp_path)
             source_type = "image"
         elif ext in (".txt", ".md"):
             raw_text = tmp_path.read_text(encoding="utf-8", errors="ignore")
@@ -566,6 +594,7 @@ async def parse_uploaded_assignment(file: UploadFile = File(...)):
         "source_filename": fname,
         "raw_text": raw_text,
         "blocks": [b.model_dump() for b in blocks],
+        "ocr_engine": ocr_engine,
     }
 
 

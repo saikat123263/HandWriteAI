@@ -1,5 +1,5 @@
-import { BookOpen, FolderClock, PenTool, Sparkles } from "lucide-react";
-import type { ProfileSummary } from "../types";
+import { BookOpen, Cpu, FolderClock, PenTool, Sparkles } from "lucide-react";
+import type { ProfileSummary, VisionStatus } from "../types";
 
 export type StudioStep = "train" | "compose" | "preview";
 
@@ -8,6 +8,8 @@ interface NavbarProps {
   onSelectStep: (step: StudioStep) => void;
   activeProfile: ProfileSummary | null;
   assignmentCount: number;
+  visionStatus: VisionStatus | null;
+  onOpenVision: () => void;
   onOpenHistory: () => void;
 }
 
@@ -16,6 +18,8 @@ export function Navbar({
   onSelectStep,
   activeProfile,
   assignmentCount,
+  visionStatus,
+  onOpenVision,
   onOpenHistory,
 }: NavbarProps) {
   const steps: { id: StudioStep; num: string; label: string; icon: typeof PenTool }[] = [
@@ -78,19 +82,34 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Saved Profiles & Assignments */}
-        <button
-          onClick={onOpenHistory}
-          className="flex items-center gap-2 rounded-xl border border-[#E2DFD7] bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#1A1917] shadow-2xs hover:bg-[#FAF9F6] transition-colors cursor-pointer"
-        >
-          <FolderClock className="h-4 w-4 text-indigo-800" />
-          <span>Saved Work</span>
-          {assignmentCount > 0 && (
-            <span className="rounded-full bg-[#F3F1EC] px-2 py-0.5 text-xs font-semibold text-[#4B4842]">
-              {assignmentCount}
+        {/* Vision AI & Saved Work */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onOpenVision}
+            className="flex items-center gap-1.5 rounded-xl border border-[#E2DFD7] bg-white px-3 py-2 text-xs font-medium text-[#1A1917] shadow-2xs hover:bg-[#FAF9F6] transition-colors cursor-pointer"
+            title="Configure OpenCV + PaddleOCR + Qwen3-VL"
+          >
+            <Cpu className="h-3.5 w-3.5 text-indigo-800" />
+            <span className="hidden md:inline">
+              {visionStatus && visionStatus.active_qwen_backend !== "paddle_only"
+                ? "PaddleOCR + Qwen3-VL"
+                : "PaddleOCR + Vision"}
             </span>
-          )}
-        </button>
+          </button>
+
+          <button
+            onClick={onOpenHistory}
+            className="flex items-center gap-2 rounded-xl border border-[#E2DFD7] bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-[#1A1917] shadow-2xs hover:bg-[#FAF9F6] transition-colors cursor-pointer"
+          >
+            <FolderClock className="h-4 w-4 text-indigo-800" />
+            <span>Saved Work</span>
+            {assignmentCount > 0 && (
+              <span className="rounded-full bg-[#F3F1EC] px-2 py-0.5 text-xs font-semibold text-[#4B4842]">
+                {assignmentCount}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
     </header>
   );

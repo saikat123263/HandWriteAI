@@ -6,6 +6,7 @@ import type {
   ProfileSummary,
   RenderSettings,
   StyleMetrics,
+  VisionStatus,
 } from "../types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -128,11 +129,24 @@ export const api = {
       source_filename: string;
       raw_text: string;
       blocks: ContentBlock[];
+      ocr_engine?: string;
     }>("/api/assignments/parse-upload", {
       method: "POST",
       body: fd,
     });
   },
+  getVisionStatus: () => request<VisionStatus>("/api/vision/status"),
+  updateVisionConfig: (payload: Record<string, any>) =>
+    request<VisionStatus>("/api/vision/config", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  downloadLocalQwen: () =>
+    request<{ status: string; model_id: string; cache_dir: string; vision: VisionStatus }>(
+      "/api/vision/download-qwen",
+      { method: "POST" }
+    ),
   generateAssignment: (
     id: string,
     payload: {

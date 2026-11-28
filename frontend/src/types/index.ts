@@ -136,6 +136,32 @@ export interface AssignmentDetail {
   updated_at: string;
 }
 
+export interface VisionConfig {
+  mode: "auto" | "local_hf" | "ollama" | "api" | "paddle_only";
+  hf_model_id: string;
+  ollama_url: string;
+  ollama_model: string;
+  api_base_url: string;
+  api_key: string;
+  api_model: string;
+  enable_qwen_for_samples: boolean;
+  enable_qwen_for_assignments: boolean;
+}
+
+export interface VisionStatus {
+  opencv_ready: boolean;
+  paddleocr_ready: boolean;
+  torch_available: boolean;
+  cuda_available: boolean;
+  gpu_name: string | null;
+  qwen_hf_cached: boolean;
+  ollama_qwen_model: string | null;
+  api_configured: boolean;
+  active_qwen_backend: string;
+  models_dir: string;
+  config: VisionConfig;
+}
+
 export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
   page_style: "ruled",
   page_size: "a4",

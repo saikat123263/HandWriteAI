@@ -58,6 +58,7 @@ export function AssignmentStudio({
 }: AssignmentStudioProps) {
   const [inputMode, setInputMode] = useState<"paste" | "upload">("paste");
   const [parsing, setParsing] = useState(false);
+  const [ocrEngine, setOcrEngine] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -86,6 +87,7 @@ export function AssignmentStudio({
       onChangeRawText(res.raw_text);
       onChangeBlocks(res.blocks);
       onSourceMeta(res.source_type, res.source_filename);
+      setOcrEngine(res.ocr_engine || null);
       setInputMode("paste");
     } catch (err: any) {
       setError(err.message || "Failed to extract text from uploaded file.");
@@ -243,6 +245,11 @@ export function AssignmentStudio({
           {error && (
             <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-800">
               {error}
+            </div>
+          )}
+          {ocrEngine && (
+            <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs text-indigo-900">
+              Extracted using <span className="font-semibold">{ocrEngine}</span>
             </div>
           )}
 

@@ -181,3 +181,15 @@ class GenerateRequest(BaseModel):
 class PageUpdateRequest(BaseModel):
     blocks: List[ContentBlock]
     preview_dpi: int = 150
+
+
+class VisionConfigUpdate(BaseModel):
+    mode: Optional[Literal["auto", "local_hf", "ollama", "api", "paddle_only"]] = None
+    hf_model_id: Optional[str] = None
+    ollama_url: Optional[str] = None
+    ollama_model: Optional[str] = None
+    api_base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    api_model: Optional[str] = None
+    enable_qwen_for_samples: Optional[bool] = None
+    enable_qwen_for_assignments: Optional[bool] = None

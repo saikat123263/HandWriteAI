@@ -5,8 +5,10 @@ __pycache__/
 *$py.class
 *.egg-info/
 
-# Local User Data, SQLite DB & Generated Outputs
+# Local User Data, SQLite DB, Cached Models & Generated Outputs
 backend/data/handwrite_ai.db
+backend/data/models/
+backend/data/vision_config.json
 backend/data/profiles/
 backend/data/assignments/
 backend/data/exports/
