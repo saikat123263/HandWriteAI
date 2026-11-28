@@ -1,5 +1,6 @@
 # Python & Virtual Environment
 backend/.venv/
+backend/.python312/
 __pycache__/
 *.py[cod]
 *$py.class
