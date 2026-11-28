@@ -4,8 +4,8 @@ HandWrite AI is a local Windows web application that learns your personal handwr
 
 ## Quick Start (Windows)
 
-1. Double-click **`start.bat`** inside `D:\HandWriteAI`
-2. Your browser will open automatically at **`http://127.0.0.1:8000`**
+1. Double-click **`start.bat`** inside `D:\HandWriteAI` (or clone this repo and run `setup.bat` then `start.bat`).
+2. Once the local server is running, your browser will open at **`http://127.0.0.1:8000`** *(note: `127.0.0.1:8000` is your local Windows server, so `start.bat` must be running for the page to load/reload).*
 
 *(For hot-reload development mode, run `start-dev.bat` instead.)*
 
@@ -55,16 +55,16 @@ flowchart LR
 
 | Workflow Stage | What Happens | Language & Libraries Used | Where in Code |
 | --- | --- | --- | --- |
-| **1. Startup & App Hosting** | Checks/builds the frontend bundle and launches the local web server on `127.0.0.1:8000` | **Windows Batch (`.bat`)** + **Python (Uvicorn)** | [start.bat](file:///D:/HandWriteAI/start.bat), [setup.bat](file:///D:/HandWriteAI/setup.bat) |
-| **2. Interactive Web UI & Draw Pad** | Renders the 3-step studio UI, drag-and-drop uploaders, HTML5 canvas glyph draw pad, Vision AI modal, pen/page sliders, and saved work drawer | **TypeScript + React 19 + Tailwind CSS v4 + HTML5 Canvas** (bundled with **Vite**) | [App.tsx](file:///D:/HandWriteAI/frontend/src/App.tsx), [SampleUploader.tsx](file:///D:/HandWriteAI/frontend/src/components/SampleUploader.tsx), [VisionSettingsModal.tsx](file:///D:/HandWriteAI/frontend/src/components/VisionSettingsModal.tsx) |
-| **3. API Communication** | Sends uploaded files, JSON settings, Vision config, and page edits over HTTP REST calls (`fetch`) | **TypeScript** (client) ↔ **Python + FastAPI + Pydantic** (server) | [client.ts](file:///D:/HandWriteAI/frontend/src/api/client.ts), [main.py](file:///D:/HandWriteAI/backend/app/main.py), [schemas.py](file:///D:/HandWriteAI/backend/app/schemas.py) |
-| **4. Vision Preprocessing & Hybrid OCR** | Normalizes lighting/contrast, runs PaddleOCR 3.x for line polygons & draft OCR, and refines tricky text with **Qwen3-VL** (Local HuggingFace, Ollama, or API) | **Python + OpenCV + PaddleOCR + Qwen3-VL (`transformers` / `torch`)** | [vision_engine.py](file:///D:/HandWriteAI/backend/app/services/vision_engine.py) |
-| **5. Handwriting Extraction & Style DNA** | Erases notebook ruled lines, measures slant angle / stroke width / x-height, aligns words with hybrid OCR, and saves transparent glyph PNGs | **Python + OpenCV + NumPy + PaddleOCR + Qwen3-VL** | [ink_extractor.py](file:///D:/HandWriteAI/backend/app/services/ink_extractor.py) |
-| **6. Printable Calibration Sheet** | Generates a downloadable A4 grid PDF so users can write `A–Z`, `a–z`, `0–9`, and symbols cleanly | **Python + ReportLab** | [ink_extractor.py](file:///D:/HandWriteAI/backend/app/services/ink_extractor.py) |
-| **7. Missing-Glyph Stroke Synthesis** | Generates organic Catmull-Rom spline handwriting glyphs warped to your exact slant, stroke thickness, and pressure variation | **Python + NumPy + Pillow** | [stroke_synth.py](file:///D:/HandWriteAI/backend/app/services/stroke_synth.py) |
-| **8. Assignment Document Parsing** | Extracts text and structure from PDFs (with hybrid OCR on scanned pages), DOCX files, images, or pasted markup into Black/Blue/Red/Green blocks | **Python + PyMuPDF (`fitz`) + python-docx + PaddleOCR + Qwen3-VL** | [ocr_parser.py](file:///D:/HandWriteAI/backend/app/services/ocr_parser.py) |
-| **9. Page Rendering & 300 DPI Export** | Draws paper backgrounds (Ruled, Grid, Dotted, Vintage), composites real/synthesized glyphs with jitter & highlighter bands, and exports PNGs, ZIPs, and PDFs | **Python + Pillow + NumPy** (+ `zipfile`) | [renderer.py](file:///D:/HandWriteAI/backend/app/services/renderer.py) |
-| **10. Profile & Assignment Persistence** | Stores handwriting profiles, sample metadata, glyph records, and generated assignments locally | **SQL (SQLite3)** + **Python** | [database.py](file:///D:/HandWriteAI/backend/app/database.py) |
+| **1. Startup & App Hosting** | Checks/builds the frontend bundle and launches the local web server on `127.0.0.1:8000` | **Windows Batch (`.bat`)** + **Python (Uvicorn)** | [start.bat](start.bat), [setup.bat](setup.bat) |
+| **2. Interactive Web UI & Draw Pad** | Renders the 3-step studio UI, drag-and-drop uploaders, HTML5 canvas glyph draw pad, Vision AI modal, pen/page sliders, and saved work drawer | **TypeScript + React 19 + Tailwind CSS v4 + HTML5 Canvas** (bundled with **Vite**) | [App.tsx](frontend/src/App.tsx), [SampleUploader.tsx](frontend/src/components/SampleUploader.tsx), [VisionSettingsModal.tsx](frontend/src/components/VisionSettingsModal.tsx) |
+| **3. API Communication** | Sends uploaded files, JSON settings, Vision config, and page edits over HTTP REST calls (`fetch`) | **TypeScript** (client) ↔ **Python + FastAPI + Pydantic** (server) | [client.ts](frontend/src/api/client.ts), [main.py](backend/app/main.py), [schemas.py](backend/app/schemas.py) |
+| **4. Vision Preprocessing & Hybrid OCR** | Normalizes lighting/contrast, runs PaddleOCR 3.x for line polygons & draft OCR, and refines tricky text with **Qwen3-VL** (Local HuggingFace, Ollama, or API) | **Python + OpenCV + PaddleOCR + Qwen3-VL (`transformers` / `torch`)** | [vision_engine.py](backend/app/services/vision_engine.py) |
+| **5. Handwriting Extraction & Style DNA** | Erases notebook ruled lines, measures slant angle / stroke width / x-height, aligns words with hybrid OCR, and saves transparent glyph PNGs | **Python + OpenCV + NumPy + PaddleOCR + Qwen3-VL** | [ink_extractor.py](backend/app/services/ink_extractor.py) |
+| **6. Printable Calibration Sheet** | Generates a downloadable A4 grid PDF so users can write `A–Z`, `a–z`, `0–9`, and symbols cleanly | **Python + ReportLab** | [ink_extractor.py](backend/app/services/ink_extractor.py) |
+| **7. Missing-Glyph Stroke Synthesis** | Generates organic Catmull-Rom spline handwriting glyphs warped to your exact slant, stroke thickness, and pressure variation | **Python + NumPy + Pillow** | [stroke_synth.py](backend/app/services/stroke_synth.py) |
+| **8. Assignment Document Parsing** | Extracts text and structure from PDFs (with hybrid OCR on scanned pages), DOCX files, images, or pasted markup into Black/Blue/Red/Green blocks | **Python + PyMuPDF (`fitz`) + python-docx + PaddleOCR + Qwen3-VL** | [ocr_parser.py](backend/app/services/ocr_parser.py) |
+| **9. Page Rendering & 300 DPI Export** | Draws paper backgrounds (Ruled, Grid, Dotted, Vintage), composites real/synthesized glyphs with jitter & highlighter bands, and exports PNGs, ZIPs, and PDFs | **Python + Pillow + NumPy** (+ `zipfile`) | [renderer.py](backend/app/services/renderer.py) |
+| **10. Profile & Assignment Persistence** | Stores handwriting profiles, sample metadata, glyph records, and generated assignments locally | **SQL (SQLite3)** + **Python** | [database.py](backend/app/database.py) |
 
 ---
 
